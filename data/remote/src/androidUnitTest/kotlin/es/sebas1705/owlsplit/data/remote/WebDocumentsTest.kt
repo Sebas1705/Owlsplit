@@ -23,7 +23,11 @@ class WebDocumentsTest {
     ).jsonObject
 
     private fun <T> decode(serializer: KSerializer<T>, element: JsonElement): T {
-        assertEquals(serializer.descriptor.elementNames.toSet(), element.jsonObject.keys, serializer.descriptor.serialName)
+        assertEquals(
+            serializer.descriptor.elementNames.toSet(),
+            element.jsonObject.keys,
+            serializer.descriptor.serialName,
+        )
         return Json.decodeFromJsonElement(serializer, element)
     }
 
