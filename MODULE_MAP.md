@@ -25,6 +25,8 @@
 | `feature:expense` | Expense editor: custom keypad, category, payer and the four split types with live validation | P9b (currencies, multiple payers, date) |
 | `feature:invite` | Invite (QR, code, link, share, regenerate) and Join (scan, code or link → preview → join → claim member or add me) | — |
 
+Outside Gradle, `firebase/hosting/js/app/` is the web app (`/app`): `store.js` (Firestore writes, mirroring `data:remote`), `model.js` (documents, permissions, validation), `auth.js`, `i18n.js`, `ui/`; it shares `js/money.js` and `js/payloads.js` with the guest page. Tests in `firebase/web-test/` and `firebase/rules-test/test/webapp.test.mjs`. A change to a document format must be made in both places; `WebDocumentsTest` (`data:remote`) checks that the DTOs read what the web writes.
+
 Naming: `feature:groups`, not `feature:group` (Gradle reserves `group` in type-safe accessors). Features only see `domain`, `data:models` and `core` (ARCHITECTURE.md). The sync engine lives in `data:repository` (`sync` package), not in a `data:sync` module.
 
 Strings and accessibility (P11a): every module with resources has `composeResources/values/strings.xml` in English (default language) and `values-es/strings.xml` in Spanish, with the same keys; in English the apostrophe is `’` (Compose does not interpret `\'`). Each screen's screenshot tests call `assertAccessible()` before capturing.

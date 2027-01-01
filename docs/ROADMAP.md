@@ -19,6 +19,7 @@ Owlsplit is built in independent subprojects. Each one goes through **design →
 | **New expenses follow the members' weights** (the default split per group) | beta.13 |
 | **Natural-language entry** in Spanish and English, on the device ("Ana pagó 45 de cena con Luis") | beta.13 |
 | **Web for guests** at `owlsplit.web.app/g/{code}`: join, see expenses and balances, add, edit and delete expenses (other currencies at the ECB rate), record and undo payments, and save the account with Google ([design](designs/2026-10-16-web-guests.md)); App Check with reCAPTCHA Enterprise, verified | site, 2026-10-16 |
+| **Web app** at `owlsplit.web.app/app`, installable from Safari, for iPhone, iPad and Mac without the App Store ([design](designs/2027-01-01-web-app.md), [ADR 0007](adr/0007-web-app-in-javascript.md)) | site, 2027-01 |
 
 ## Next
 
