@@ -54,7 +54,11 @@ jobs:
       - name: Font libraries for screenshot tests
         if: runner.environment == 'self-hosted'
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fontconfig libfreetype6
+      # Off on the PC runner: its Gradle home persists, so the cache is never restored there, yet saving it deletes
+      # the downloaded jars. The repeated downloads end in HTTP 429 from Maven Central.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
       - run: ./gradlew detekt testDebugUnitTest verifySqlDelightMigration :composeApp:assembleDebug --continue
       # Kover merges the debug unit tests that just ran (they stay up to date) into one report and fails the
       # job if line coverage drops below the threshold in build.gradle.kts (koverVerifyUnitTests).
