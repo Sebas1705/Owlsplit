@@ -200,6 +200,26 @@ test('linking Google keeps the groups, and an existing Google account takes them
   await other.close();
 });
 
+test('a tap still counts when new data arrives while the finger is down', async ({ page, context }) => {
+  await open(page);
+  await startWithName(page, 'Tess');
+  await createGroup(page, 'Porto');
+  await page.getByRole('link', { name: 'Members' }).click();
+  const other = await context.newPage();
+  watch(other);
+  await open(other, page.url());
+  const add = other.locator('form[data-form="add"]');
+  await add.getByLabel('Name').fill('Cleo');
+
+  await page.getByRole('link', { name: /Back/ }).hover();
+  await page.mouse.down();
+  await add.getByRole('button', { name: 'Add member' }).click();
+  await expect(other.getByRole('heading', { name: 'Cleo' })).toBeVisible();
+  await page.waitForTimeout(1_000);
+  await page.mouse.up();
+  await expect(page.getByRole('heading', { level: 1, name: 'Porto' })).toBeVisible();
+});
+
 test('offline shows what was saved and blocks writing', async ({ page, context }, info) => {
   await open(page);
   await startWithName(page, 'Olga');

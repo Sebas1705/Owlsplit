@@ -216,12 +216,34 @@ function tabBar() {
   });
 }
 
+// Rebuilding the screen between the press and the release of a tap would swallow the tap, so new data
+// waits until the finger or button is up.
 let scheduled = false;
+let pressed = false;
+let held = false;
 function redraw() {
   if (scheduled) return;
   scheduled = true;
-  requestAnimationFrame(() => { scheduled = false; render(); });
+  requestAnimationFrame(() => {
+    scheduled = false;
+    if (pressed) held = true;
+    else render();
+  });
 }
+
+function release() {
+  // A moment later, so that the click has already reached the element that was pressed.
+  setTimeout(() => {
+    pressed = false;
+    if (!held) return;
+    held = false;
+    redraw();
+  }, 100);
+}
+window.addEventListener('pointerdown', () => { pressed = true; }, true);
+window.addEventListener('pointerup', release, true);
+window.addEventListener('pointercancel', release, true);
+window.addEventListener('blur', release);
 
 let previous;
 function render(force = false) {
