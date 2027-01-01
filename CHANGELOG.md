@@ -6,7 +6,7 @@ What changes for Owlsplit users in each version. The format follows [Keep a Chan
 
 ### Added
 
-- A web app at `owlsplit.web.app/app` for iPhone, iPad and Mac: sign in with Google and see the same groups as on Android, create and join groups, members, expenses with every split type, balances, payments, activity and your own spending, in Spanish and English, light and dark. It can be added to the Home Screen and opens without network with the last data seen. The download page offers it on Apple devices (#PR).
+- A web app at `owlsplit.web.app/app` for iPhone, iPad and Mac: sign in with Google and see the same groups as on Android, create and join groups, members, expenses with every split type, balances, payments, activity and your own spending, in Spanish and English, light and dark. It can be added to the Home Screen and opens without network with the last data seen. The download page offers it on Apple devices (#127).
 
 ### Fixed
 
