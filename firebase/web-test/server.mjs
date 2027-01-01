@@ -1,6 +1,6 @@
 // Serves firebase/hosting like Hosting does (cleanUrls, rewrites and headers from firebase.json) for
-// the browser tests. The only difference: the Content Security Policy also lets the page reach the
-// local emulators.
+// the browser tests. The only difference: the Content Security Policy also lets the page reach and
+// frame the local emulators.
 import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -42,7 +42,10 @@ createServer((request, response) => {
     for (const { key, value } of rule.headers) headers[key] = value;
   }
   const csp = headers['Content-Security-Policy'];
-  if (csp) headers['Content-Security-Policy'] = csp.replace("connect-src 'self'", `connect-src 'self' ${EMULATORS}`);
+  if (csp) {
+    headers['Content-Security-Policy'] = csp.replace("connect-src 'self'", `connect-src 'self' ${EMULATORS}`)
+      .replace("frame-src 'self'", "frame-src 'self' http://127.0.0.1:9099");
+  }
   response.writeHead(200, headers);
   response.end(readFileSync(file));
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}`));
