@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Brand assets from brand/tokens.json (docs/BRAND.md): the logo SVGs, the web colour variables,
-// the favicon and the Android launcher icons. Run it after changing the brand:
+// the favicon, the web app's manifest and icons, and the Android launcher icons. Run it after changing the brand:
 //
 //   node scripts/brand.mjs            write every generated file
 //   node scripts/brand.mjs --check    fail if any generated file is out of date (CI)
@@ -92,12 +92,31 @@ ${header("<!-- % -->")}
 </resources>
 `;
 
+// ── Web app (firebase/hosting/app.html) ───────────────────────────────────────
+const manifest = JSON.stringify({
+  id: "/app",
+  name: "Owlsplit",
+  short_name: "Owlsplit",
+  description: "Gastos compartidos · Shared expenses",
+  start_url: "/app",
+  scope: "/app",
+  display: "standalone",
+  background_color: light.background,
+  theme_color: light.background,
+  icons: [
+    { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ],
+}, null, 2) + "\n";
+
 const res = "composeApp/src/androidMain/res";
 const files = {
   "brand/logo.svg": logoSvg,
   "brand/icon.svg": iconSvg,
   "firebase/hosting/brand.css": css,
   "firebase/hosting/favicon.svg": logoSvg,
+  "firebase/hosting/app.webmanifest": manifest,
   [`${res}/drawable/ic_launcher_foreground.xml`]: foreground,
   [`${res}/drawable/ic_launcher_monochrome.xml`]: monochrome,
   [`${res}/mipmap-anydpi-v26/ic_launcher.xml`]: adaptive,
@@ -156,9 +175,25 @@ if (process.argv.includes("--png")) {
     `<!doctype html><html><body style="margin:0">${source.replace("<svg ", `<svg width="${size}" height="${size}" `)}</body></html>`,
     size, size, path, transparent);
   render(iconSvg, 1024, "iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png", false);
+  // The web app: opaque full squares (iOS rounds the touch icon; the face is inside the maskable safe zone).
+  for (const [name, size] of [["apple-touch-icon", 180], ["icon-192", 192], ["icon-512", 512]]) {
+    render(iconSvg, size, `firebase/hosting/icons/${name}.png`, false);
+  }
   const densities = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
   for (const [density, size] of Object.entries(densities)) {
     render(logoSvg, size, `${res}/mipmap-${density}/ic_launcher.png`, true);
+  }
+
+  // iOS launch screens (apple-touch-startup-image in app.html): the logo centred on the background.
+  // [width, height, pixel ratio] in CSS pixels, portrait.
+  const screens = [[375, 667, 2], [414, 896, 2], [375, 812, 3], [390, 844, 3], [393, 852, 3], [402, 874, 3], [414, 896, 3],
+    [428, 926, 3], [430, 932, 3], [440, 956, 3], [744, 1133, 2], [768, 1024, 2], [810, 1080, 2], [820, 1180, 2], [834, 1194, 2], [1024, 1366, 2]];
+  for (const [width, height, ratio] of screens) {
+    for (const [scheme, colors] of [["light", light], ["dark", dark]]) {
+      const [w, h] = [width * ratio, height * ratio];
+      shoot(`<!doctype html><body style="margin:0;width:${w}px;height:${h}px;background:${colors.background};display:flex;align-items:center;justify-content:center">${logoSvg.replace("<svg ", `<svg width="${96 * ratio}" height="${96 * ratio}" `)}</body>`,
+        w, h, `firebase/hosting/icons/launch-${w}x${h}-${scheme}.png`, false);
+    }
   }
 
   // Google Play: a 512 px opaque icon (Play rounds it) and the 1024×500 feature graphic per language.
