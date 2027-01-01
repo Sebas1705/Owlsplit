@@ -18,6 +18,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
         }
+        androidUnitTest.dependencies {
+            implementation(kotlin("test"))
+        }
         androidInstrumentedTest.dependencies {
             implementation(project(":data:local"))
             implementation(libs.sqldelight.android.driver)
