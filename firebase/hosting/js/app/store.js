@@ -40,7 +40,7 @@ export function createStore({ db, auth, fs, au, storage }) {
   function watchGroup(gid, next, error) {
     const state = {};
     const pending = new Map();
-    const sources = ['group', 'members', 'expenses', 'transfers', 'changelog'];
+    const sources = ['group', 'members', 'expenses', 'transfers'];
     const stops = sources.map((key) => {
       const target = key === 'group' ? group(gid) : sub(gid, key);
       return fs.onSnapshot(target, metadata, (snap) => {
@@ -104,6 +104,18 @@ export function createStore({ db, auth, fs, au, storage }) {
     const invite = model.inviteDoc(uid(), data, await list(data.id));
     await fs.setDoc(fs.doc(db, 'invites', data.inviteCode), invite);
     return data.inviteCode;
+  }
+
+  async function renewInvite(g) {
+    const old = await loadGroup(g);
+    const previous = fs.doc(db, 'invites', old.inviteCode);
+    const published = await fs.getDoc(previous);
+    const inviteCode = model.inviteCode();
+    const batch = fs.writeBatch(db);
+    if (published.exists()) batch.delete(previous);
+    batch.update(group(old.id), { inviteCode, ...model.stamp(fs, uid(), old) });
+    await batch.commit();
+    return publishInvite({ ...old, inviteCode });
   }
 
   async function previewInvite(text) {
@@ -232,7 +244,7 @@ export function createStore({ db, auth, fs, au, storage }) {
   }
 
   const profileRef = () => fs.doc(db, 'users', uid());
-  const loadProfile = async () => (await fs.getDoc(profileRef())).data() ?? null;
+  const loadProfile = async () => (await settled(() => fs.getDoc(profileRef()))).data() ?? null;
 
   async function saveProfile(input) {
     const old = await loadProfile();
@@ -243,6 +255,20 @@ export function createStore({ db, auth, fs, au, storage }) {
       linkedProviders,
     });
     await fs.setDoc(profileRef(), profile, { merge: true });
+  }
+
+  // Right after an account change Firestore restarts its connection and answers reads with
+  // "client is offline" until the new credential is in place.
+  async function settled(read) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await read();
+      } catch (error) {
+        const offline = globalThis.navigator?.onLine === false;
+        if (error.code !== 'unavailable' || offline || attempt === 5) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+      }
+    }
   }
 
   const carryKey = 'owlsplit.switch';
@@ -306,7 +332,7 @@ export function createStore({ db, auth, fs, au, storage }) {
   }
 
   const writes = {
-    createGroup, updateGroup, setArchived, publishInvite, join, claimMember, updateMember,
+    createGroup, updateGroup, setArchived, publishInvite, renewInvite, join, claimMember, updateMember,
     addMeAsMember: (gid, input) => add(gid, input, true),
     addMember: (gid, input) => add(gid, input, false),
     setMemberActive: (gid, member, active) => editMember(gid, member, { active }),
@@ -315,7 +341,12 @@ export function createStore({ db, auth, fs, au, storage }) {
     deleteTransfer: (gid, item) => remove(gid, 'TRANSFER', item),
     leaveGroup, saveProfile, switchAccount,
   };
-  const store = { watchGroups, watchGroup, previewInvite, loadProfile };
+  function watchActivity(gid, next, error) {
+    const recent = fs.query(sub(gid, 'changelog'), fs.orderBy('createdAt', 'desc'), fs.limit(30));
+    return fs.onSnapshot(recent, (snap) => next(rows(snap)), error);
+  }
+
+  const store = { watchGroups, watchGroup, watchActivity, previewInvite, loadProfile };
   for (const [name, write] of Object.entries(writes)) store[name] = (...args) => confirmed(write(...args));
   return store;
 }
