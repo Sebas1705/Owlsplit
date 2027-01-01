@@ -51,6 +51,7 @@
       font: 700 18px/1 var(--body); box-shadow: 0 10px 30px -12px var(--accent-glow);
       transition: transform .15s ease, box-shadow .15s ease;
     }
+    .download.hidden { display: none; }
     .download:hover { transform: translateY(-1px); box-shadow: 0 14px 34px -12px var(--accent-glow); }
     .download:active { transform: translateY(0); }
     .download svg { width: 24px; height: 24px; flex: none; }
@@ -130,7 +131,13 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
             <span><span data-en="Download for Android">Descargar para Android</span><small id="apk-meta" data-en="APK file">Archivo APK</small></span>
           </a>
-          <p class="meta"><span data-en="First time installing an APK?">¿Primera vez instalando un APK?</span> <a href="#instalar" data-en="Here's how">Así se hace</a> · <span data-en="iPhone: coming soon">iPhone: próximamente</span></p>
+          <!-- The web app: the main button on iPhone, iPad and Mac (script below), a link everywhere else. -->
+          <a class="download hidden" id="webapp" href="/app">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M11 17h2"/></svg>
+            <span><span data-en="Open Owlsplit">Abrir Owlsplit</span><small data-en="iPhone, iPad and Mac · no App Store">iPhone, iPad y Mac · sin App Store</small></span>
+          </a>
+          <p class="meta"><span data-en="First time installing an APK?">¿Primera vez instalando un APK?</span> <a href="#instalar" data-en="Here's how">Así se hace</a> · <a href="/app" id="webapp-link" data-en="iPhone, iPad or Mac: use the web app">iPhone, iPad o Mac: usa la web app</a></p>
+          <p class="meta hidden" id="apk-link"><a href="/apk" data-en="Have an Android phone? Download the APK">¿Tienes un Android? Descarga el APK</a></p>
         </div>
       </div>
 
@@ -236,6 +243,14 @@
       document.getElementById('version').textContent = en
         ? 'Version ' + info.version + ', released ' + day
         : 'Versión ' + info.version + ', publicada el ' + day;
+    }
+
+    // iPhone, iPad (which calls itself a Mac) and Mac: the web app is the way in, the APK is for later.
+    if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
+      document.getElementById('webapp').classList.remove('hidden');
+      document.getElementById('apk-link').classList.remove('hidden');
+      document.getElementById('apk').classList.add('hidden');
+      document.getElementById('webapp-link').parentElement.classList.add('hidden');
     }
 
     var toggle = document.getElementById('lang');
