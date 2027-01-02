@@ -1,13 +1,13 @@
 package ext
 
-import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-internal const val COMPILE_SDK = 36
+internal const val COMPILE_SDK = 37
 internal const val TARGET_SDK = 36
 internal const val MIN_SDK = 24
 
@@ -32,7 +32,7 @@ internal fun Project.configureKmp(
 }
 
 internal fun Project.configureAndroidLibrary(namespace: String) {
-    extensions.configure<CommonExtension<*, *, *, *, *, *>>("android") {
+    extensions.configure<LibraryExtension> {
         this.namespace = namespace
         compileSdk = COMPILE_SDK
         defaultConfig { minSdk = MIN_SDK }

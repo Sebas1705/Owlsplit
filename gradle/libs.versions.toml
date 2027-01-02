@@ -3,7 +3,7 @@ kotlin                  = "2.4.21"
 compose-multiplatform   = "1.11.1"
 compose-material3       = "1.9.0"
 compose-material-icons  = "1.7.3"
-agp                     = "8.13.2"
+agp                     = "9.4.1"
 
 coroutines              = "1.11.0"
 serialization           = "1.13.0"
@@ -11,7 +11,7 @@ datetime                = "0.8.0"
 immutable-collections   = "0.5.2"
 
 lifecycle               = "2.10.0"
-navigation              = "2.9.2"
+navigation              = "2.10.0"
 
 ktor                    = "3.5.2"
 koin                    = "4.2.2"
