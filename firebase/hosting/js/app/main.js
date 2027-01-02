@@ -2,9 +2,9 @@ import { initFirebase } from './firebase.js';
 import { createStore } from './store.js';
 import { account, safari, standalone, mobileApple } from './auth.js';
 import { lang, language, t, tabs, installTitle, loading, goHome } from './i18n.js';
-import { h, link, button, icon, logo, pill, appbar } from './ui/common.js';
+import { h, link, button, icon, logo, pill, appbar, wide } from './ui/common.js';
 import { install, welcome, profile, hintCard } from './ui/account.js';
-import { home, activity, stats } from './ui/home.js';
+import { home, activity, stats, groupNav } from './ui/home.js';
 import { groupForm, join, members, settings, identify } from './ui/groups.js';
 import { detail } from './ui/ledger.js';
 import { expense } from './ui/expense.js';
@@ -215,7 +215,7 @@ function screen() {
   if (tab === 'members') return members(context);
   if (tab === 'settings') return settings(context);
   if (tab === 'expense') return expense(context, item);
-  return detail(context, tab);
+  return { ...detail(context, tab), aside: wide.matches && s.groups.length > 1 && groupNav(s, group) };
 }
 
 function tabBar() {
@@ -253,20 +253,25 @@ window.addEventListener('pointercancel', release, true);
 window.addEventListener('blur', release);
 
 let previous;
+// Crossing into or out of a wide screen changes what is built, even with a field in use.
+let relayout = false;
+wide.addEventListener('change', () => { relayout = true; redraw(); });
 function render(force = false) {
-  const { title: name, bar, body, footer, bare, shown } = screen();
+  const { title: name, bar, body, footer, bare, shown, aside } = screen();
   const key = [location.hash, state.uid, name, lang].join('|');
   const moved = force || key !== previous;
   previous = key;
   const focus = document.activeElement;
   // Leave native pickers, text selection and the software keyboard attached during input.
-  if (!moved && focus?.matches('input, textarea, select') && main.contains(focus) && !focus.closest('[data-live]')) {
+  if (!moved && !relayout && focus?.matches('input, textarea, select') && main.contains(focus) && !focus.closest('[data-live]')) {
     indicators();
     return;
   }
+  const searching = relayout && focus?.type === 'search';
+  relayout = false;
   const controls = 'a, button, input, select, textarea, summary, [tabindex]';
   const position = [...main.querySelectorAll(controls)].indexOf(focus);
-  const view = h('div', { class: 'view' + (moved ? ' enter' : '') + (bare ? ' bare' : '') }, bar,
+  const view = h('div', { class: 'view' + (moved ? ' enter' : '') + (bare ? ' bare' : '') + (aside ? ' split' : '') }, aside, bar,
     h('div', { class: 'body' }, body), footer);
   if (!moved) {
     // Keep live controls and their original document versions during a concurrent edit.
@@ -291,6 +296,8 @@ function render(force = false) {
     window.scrollTo(0, 0);
     main.querySelector('h1')?.focus({ preventScroll: true });
     shown?.();
+  } else if (searching) {
+    main.querySelector('input[type=search]')?.focus({ preventScroll: true });
   } else if (position >= 0) {
     (focus.isConnected ? focus : main.querySelectorAll(controls)[position])?.focus({ preventScroll: true });
   }
@@ -302,6 +309,12 @@ function navigate() {
   render(true);
 }
 
+// Turning the device, resizing the window or opening the keyboard only restyles the page; this keeps the
+// field being written in on screen.
+window.addEventListener('resize', () => requestAnimationFrame(() => {
+  const focused = document.activeElement;
+  if (focused?.matches('input:not([type=radio], [type=checkbox]), textarea')) focused.scrollIntoView({ block: 'nearest' });
+}));
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   if (!standalone()) {

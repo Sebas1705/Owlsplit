@@ -89,6 +89,15 @@ export function amountNode(minorUnits, code, { plus = false, cls = '' } = {}) {
 export const card = (...items) => h('section', { class: 'card' }, ...items);
 /** A card whose rows run edge to edge, with an optional title. */
 export const list = (heading, ...items) => h('section', { class: 'card list' }, heading && h('h2', {}, heading), ...items);
+/** A list that takes two columns where there is room for them. */
+export const gridList = (heading, ...items) => {
+  const node = list(heading, ...items);
+  node.classList.add('grid');
+  return node;
+};
+/** Room for more than one thing side by side: an iPad on its side, a Mac. What only fits there is only
+    built there, so a phone gets the same screens as before. */
+export const wide = matchMedia('(min-width: 1000px)');
 export const stack = (...items) => h('div', { class: 'stack' }, ...items);
 export const panes = (...items) => h('div', { class: 'panes' }, ...items);
 export const title = text => h('h2', {}, text);

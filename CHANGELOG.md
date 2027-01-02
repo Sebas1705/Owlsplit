@@ -14,6 +14,7 @@ What changes for Owlsplit users in each version. The format follows [Keep a Chan
 
 ### Fixed
 
+- The web app now uses the whole screen on iPad, Mac and big monitors: your groups stay beside the open one, expenses, balances and settle up are on screen together, and home, activity, stats and forms use several columns. It also adjusts to the screen: text and margins grow on bigger screens, columns open where their content fits, a phone on its side and a short window get compact bars, and large text no longer pushes content off the screen. Turning the device or resizing keeps what you were typing.
 - A group member could no longer break the balances of the group web page and the apps by saving an expense whose payers or shares were not whole numbers (a fraction, a negative, a text). The server now refuses them, and the guest page leaves such an entry out instead of failing.
 
 ## [1.1.2] - 2026-11-04

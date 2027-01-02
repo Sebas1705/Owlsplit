@@ -1,7 +1,7 @@
 // The web app's service worker (docs/designs/2027-01-01-web-app.md): keeps the shell so /app opens
 // without a network. Network first, so a deployment is picked up on the next load. Data never goes
 // through here: Firestore has its own cache, and /__/ (sign-in) and the Google APIs are left alone.
-const CACHE = 'owlsplit-app-v2';
+const CACHE = 'owlsplit-app-v3';
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0';
 
 const SHELL = [
