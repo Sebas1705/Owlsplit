@@ -1,0 +1,212 @@
+{
+  "group": {
+    "name": "Ibiza",
+    "icon": "plane",
+    "accent": "BLUE",
+    "baseCurrency": "EUR",
+    "startDate": null,
+    "endDate": null,
+    "inviteCode": "ABCD2345",
+    "memberUids": [
+      "ana"
+    ],
+    "archivedBy": [],
+    "createdBy": "ana",
+    "createdAt": 1800000000000,
+    "adminMemberId": "m1",
+    "version": 1,
+    "updatedAt": null,
+    "updatedBy": "ana",
+    "deleted": false
+  },
+  "member": {
+    "name": "Ana",
+    "avatar": null,
+    "defaultWeight": 1,
+    "userUid": "ana",
+    "active": true,
+    "sortKey": 0,
+    "version": 1,
+    "updatedAt": null,
+    "updatedBy": "ana",
+    "deleted": false,
+    "payMethods": null,
+    "pastUids": [],
+    "linked": false,
+    "deniedPermissions": []
+  },
+  "expense": {
+    "title": "Dinner",
+    "category": "FOOD",
+    "note": "Harbour",
+    "date": "2027-01-01",
+    "currency": "USD",
+    "amountMinor": 3000,
+    "fxRateScaled": 923456789,
+    "payers": {
+      "m1": 2000,
+      "m2": 1000
+    },
+    "splitType": "PERCENT",
+    "splitValues": {
+      "m1": 2500,
+      "m2": 7500
+    },
+    "receiptUrl": null,
+    "recurrenceId": null,
+    "createdBy": "ana",
+    "createdAt": 1800000000000,
+    "byMember": "m1",
+    "version": 1,
+    "updatedAt": null,
+    "updatedBy": "ana",
+    "deleted": false
+  },
+  "expenseEdited": {
+    "title": "Supper",
+    "category": "FOOD",
+    "note": "Harbour",
+    "date": "2027-01-01",
+    "currency": "USD",
+    "amountMinor": 3000,
+    "fxRateScaled": 923456789,
+    "payers": {
+      "m1": 2000,
+      "m2": 1000
+    },
+    "splitType": "PERCENT",
+    "splitValues": {
+      "m1": 2500,
+      "m2": 7500
+    },
+    "receiptUrl": null,
+    "recurrenceId": null,
+    "createdBy": "ana",
+    "createdAt": 1800000000000,
+    "byMember": "m1",
+    "version": 2,
+    "updatedAt": null,
+    "updatedBy": "ana",
+    "deleted": false
+  },
+  "transfer": {
+    "fromMemberId": "m2",
+    "toMemberId": "m1",
+    "amountMinor": 1500,
+    "currency": "EUR",
+    "fxRateScaled": 1000000000,
+    "date": "2027-01-02",
+    "note": null,
+    "createdBy": "ana",
+    "createdAt": 1800000000000,
+    "byMember": "m1",
+    "version": 1,
+    "updatedAt": null,
+    "updatedBy": "ana",
+    "deleted": false
+  },
+  "changelog": [
+    {
+      "entityType": "GROUP",
+      "entityId": "g1",
+      "action": "CREATED",
+      "authorUid": "ana",
+      "diff": [
+        {
+          "field": "name",
+          "before": null,
+          "after": "Ibiza"
+        },
+        {
+          "field": "icon",
+          "before": null,
+          "after": "plane"
+        },
+        {
+          "field": "accent",
+          "before": null,
+          "after": "BLUE"
+        },
+        {
+          "field": "baseCurrency",
+          "before": null,
+          "after": "EUR"
+        }
+      ],
+      "createdAt": 1800000000000,
+      "updatedAt": null
+    },
+    {
+      "entityType": "MEMBER",
+      "entityId": "m1",
+      "action": "CREATED",
+      "authorUid": "ana",
+      "diff": [
+        {
+          "field": "name",
+          "before": null,
+          "after": "Ana"
+        },
+        {
+          "field": "defaultWeight",
+          "before": null,
+          "after": "1"
+        },
+        {
+          "field": "active",
+          "before": null,
+          "after": "true"
+        },
+        {
+          "field": "userUid",
+          "before": null,
+          "after": "ana"
+        }
+      ],
+      "createdAt": 1800000000000,
+      "updatedAt": null
+    },
+    {
+      "entityType": "EXPENSE",
+      "entityId": "e1",
+      "action": "UPDATED",
+      "authorUid": "ana",
+      "diff": [
+        {
+          "field": "title",
+          "before": "Dinner",
+          "after": "Supper"
+        }
+      ],
+      "createdAt": 1800000000000,
+      "updatedAt": null
+    },
+    {
+      "entityType": "TRANSFER",
+      "entityId": "t1",
+      "action": "DELETED",
+      "authorUid": "ana",
+      "diff": [],
+      "createdAt": 1800000000000,
+      "updatedAt": null
+    }
+  ],
+  "invite": {
+    "groupId": "g1",
+    "groupName": "Ibiza",
+    "groupIcon": "plane",
+    "memberCount": 1,
+    "createdBy": "ana",
+    "createdAt": 1800000000000
+  },
+  "user": {
+    "displayName": "Ana",
+    "avatar": "accent:BLUE",
+    "preferredCurrency": "EUR",
+    "linkedProviders": [
+      "google.com"
+    ],
+    "updatedAt": null,
+    "payMethods": {}
+  }
+}

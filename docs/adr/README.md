@@ -10,3 +10,4 @@ Every relevant architecture decision is documented with its context, the decisio
 | [0004](0004-anonymous-auth-linking.md) | Linkable anonymous account and ghost members | Accepted |
 | [0005](0005-money-as-minor-units.md) | Money as integer minor units | Accepted |
 | [0006](0006-fintech-visual-direction.md) | Clean fintech visual direction | Accepted |
+| [0007](0007-web-app-in-javascript.md) | The web app is a JavaScript PWA, not a Compose web target | Accepted |

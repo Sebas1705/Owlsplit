@@ -75,3 +75,7 @@ firebase/hosting/download/
 
 # Local Claude Code state (agent worktrees, settings)
 .claude/
+
+# Web app tests (firebase/web-test)
+firebase/web-test/test-results/
+firebase/web-test/playwright-report/

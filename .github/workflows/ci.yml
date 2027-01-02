@@ -102,6 +102,31 @@ jobs:
           name: test-reports
           path: "**/build/reports/tests/"
 
+  web-app:
+    name: Web app (unit and browser tests on emulators)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/web-test/package-lock.json
+      - run: npm ci --prefix firebase/web-test
+      - run: npm run test:unit --prefix firebase/web-test
+      - working-directory: firebase/web-test
+        run: npx playwright install --with-deps webkit chromium
+      - working-directory: firebase/web-test
+        run: npm run test:e2e:emulators
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: web-test-results
+          path: firebase/web-test/test-results/
+
   ios:
     name: iOS app (simulator)
     # Paused for now: only a manual run (Actions, CI, Run workflow) builds the iOS app.

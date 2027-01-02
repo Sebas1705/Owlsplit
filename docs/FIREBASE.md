@@ -117,6 +117,15 @@ cd firebase && npx firebase-tools emulators:exec --only firestore --project demo
 
 - Pending (P11c): `apple-app-site-association` for Universal Links (needs the Apple Team ID).
 
+### Web app (`/app`)
+
+The Google sign-in of the web app uses `owlsplit.web.app` as `authDomain`, so the sign-in handler is same-origin: Safari blocks the third-party storage the default `firebaseapp.com` domain needs. Owner steps, **before the web app is deployed**:
+
+1. Google Cloud console → APIs & Services → Credentials → the OAuth 2.0 **Web client** → Authorized redirect URIs → add `https://owlsplit.web.app/__/auth/handler`. Without it Google answers `redirect_uri_mismatch` and nobody can sign in on the web app (the guest page keeps using its own domain).
+2. Firebase console → Authentication → Settings → Authorized domains: check that `owlsplit.web.app` is listed.
+
+The app opens Google in a popup and falls back to a full-page redirect when the popup is blocked or the app runs installed on iOS. Offline it reads from Firestore's local cache and disables writing.
+
 ## Backup and device transfer
 
 Nothing from the app's storage is backed up to the cloud or copied to a new phone: `android:allowBackup="false"`, and `composeApp/src/androidMain/res/xml/data_extraction_rules.xml` (Android 12+, where device transfer ignores `allowBackup`) and `backup_rules.xml` (Android 11 and older) exclude every domain.
@@ -160,7 +169,7 @@ The apps send App Check tokens, but **nothing is enforced yet**: until enforceme
 | Android debug (`es.sebas1705.owlsplit.debug`) | Debug provider; logs its debug token at start-up (logcat tag `DebugAppCheckProvider`, plus `OwlsplitAppCheck` while it is not registered) | `composeApp/src/androidDebug/.../appcheck/AppCheckSetup.kt` (`firebase-appcheck-debug`, debug builds only) |
 | iOS debug | Debug provider; the token is printed in the Xcode console | `iosApp/iosApp/iOSApp.swift` |
 | iOS release | DeviceCheck. **Pending**: needs the Apple Team ID (DeviceCheck key, or App Attest with its entitlement) | `iosApp/iosApp/iOSApp.swift` |
-| Web for guests ("Owlsplit web") | reCAPTCHA Enterprise; on `localhost` a debug token printed in the browser console. Site key in `RECAPTCHA_SITE_KEY` (key "owlsplit web", 2026-10-16) | `firebase/hosting/js/guest.js` |
+| Web for guests and web app ("Owlsplit web") | reCAPTCHA Enterprise; on `localhost` a debug token printed in the browser console. Site key in `RECAPTCHA_SITE_KEY` (key "owlsplit web", 2026-10-16) | `firebase/hosting/js/guest.js`, `firebase/hosting/js/app/firebase.js` |
 
 Owner steps in the console (Firebase → **App Check**):
 

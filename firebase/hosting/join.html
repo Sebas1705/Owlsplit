@@ -44,6 +44,8 @@
   <a class="button" id="open" href="#" data-en="Open in Owlsplit">Abrir en Owlsplit</a>
   <!-- The web for guests (guest.html): the group in the browser, without installing anything. -->
   <a class="button link-button" id="web" href="#" data-en="Continue in the browser">Seguir en el navegador</a>
+  <!-- The web app (app.html): everything, and installable on iPhone, iPad and Mac. -->
+  <a class="button link-button" id="webapp" href="#" data-en="Open in the web app (iPhone, iPad, Mac)">Abrir en la web app (iPhone, iPad, Mac)</a>
   <button class="button link-button" id="copy" type="button" data-en="Copy code">Copiar código</button>
   <div>
     <p><strong data-en="Don't have the app?">¿No tienes la app?</strong></p>
@@ -134,11 +136,12 @@
     applyLang();
 
     if (!valid) {
-      ['card', 'open', 'web', 'copy'].forEach(function (id) { document.getElementById(id).classList.add('hidden'); });
+      ['card', 'open', 'web', 'webapp', 'copy'].forEach(function (id) { document.getElementById(id).classList.add('hidden'); });
       return;
     }
     document.getElementById('code').textContent = shown;
     document.getElementById('web').href = '/g/' + code;
+    document.getElementById('webapp').href = '/app#/join/' + code;
 
     // The app people install (debug builds open the links through App Links, not this button).
     var pkg = 'es.sebas1705.owlsplit';

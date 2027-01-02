@@ -8,6 +8,8 @@ Android and iOS app for tracking shared group expenses (trips, flats, dinners, g
 
 **Download:** [owlsplit.web.app](https://owlsplit.web.app) (Android APK) · [GitHub Releases](https://github.com/Sebas1705/Owlsplit/releases/latest) · [Google Play](https://play.google.com/store/apps/details?id=es.sebas1705.owlsplit).
 
+**iPhone, iPad and Mac:** open [owlsplit.web.app/app](https://owlsplit.web.app/app) in Safari and add it to the Home Screen ("Add to Dock" on the Mac). Same accounts and groups as the Android app; [what it does not have yet](docs/designs/2027-01-01-web-app.md).
+
 <p align="center">
   <img src="docs/screenshots/1.png" width="200" alt="Owlsplit screenshot 1">
   <img src="docs/screenshots/2.png" width="200" alt="Owlsplit screenshot 2">
@@ -59,6 +61,17 @@ Unit-test line coverage is 79.6 % (Kover, all library modules, measured 2026-10-
 Module structure in [MODULE_MAP.md](MODULE_MAP.md); implementation plans in [docs/plans](docs/plans/README.md); Firebase in [docs/FIREBASE.md](docs/FIREBASE.md); tester distribution (Firebase App Distribution) and versioning in [docs/RELEASE.md](docs/RELEASE.md); MVP acceptance criteria in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md).
 
 iOS: the Xcode project is generated with XcodeGen (`cd iosApp && xcodegen generate`, on a Mac); CI builds the app for the simulator on every PR.
+
+### Web app
+
+`firebase/hosting/app.html` and `firebase/hosting/js/app/` are plain ES modules with no build step ([ADR 0007](docs/adr/0007-web-app-in-javascript.md)). On `localhost` the app only talks to the Firebase emulators, never to production. Tests need Node 22 and, for the browser ones, JDK 21:
+
+```bash
+cd firebase/web-test
+npm ci && npx playwright install webkit chromium
+npm run test:unit
+npm run test:e2e:emulators                  # WebKit (iPhone, iPad, Mac) and Chromium
+```
 
 ## License
 
