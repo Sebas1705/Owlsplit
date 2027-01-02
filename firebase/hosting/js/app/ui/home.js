@@ -1,7 +1,7 @@
-import { groupBalances, myShare, decimalsOf } from '../../money.js';
+import { groupBalances, groupExplanation, myShare, decimalsOf } from '../../money.js';
 import { convertMinor } from '../../payloads.js';
-import { t, lang, money, category, createTitle, joinTitle, loading, today, warning, linkGoogle } from '../i18n.js';
-import { h, svg, icon, logo, iconTile, groupTile, categoryIcons, accents, amountNode, list, stack, panes, card, hint,
+import { t, lang, money, sentence, category, createTitle, joinTitle, loading, today, warning, linkGoogle } from '../i18n.js';
+import { h, svg, icon, logo, iconTile, groupTile, categoryIcons, accents, amountNode, list, gridList, stack, card, hint, wide,
   link, button, action, listRow, groupPath, memberName, dayLabel, people, sheet, radios, section } from './common.js';
 
 /** Your balance in one group, or null while it loads or when you have not said who you are. */
@@ -57,6 +57,47 @@ function hero(s, groups) {
     rest && h('p', { class: 'caption' }, t('and ', 'y ') + rest + t(' in groups in other currencies', ' en grupos en otras divisas')));
 }
 
+/** The groups beside an open one, where the screen has room for both. */
+export function groupNav(s, open) {
+  const rows = s.groups.filter(g => !g.archivedBy.includes(s.uid) || g.id === open.id).map(g => {
+    const row = groupRow(s, g);
+    if (g.id === open.id) row.setAttribute('aria-current', 'page');
+    return row;
+  });
+  return h('nav', { class: 'group-nav', 'aria-label': t('Groups', 'Grupos') }, list(t('Groups', 'Grupos'), rows),
+    link(t('Home', 'Inicio'), '#/', 'textbtn'), link(createTitle(), '#/new', 'textbtn'));
+}
+
+/** Across the current groups, what is left to pay that involves you and the latest expenses: views of
+    what is already loaded, for the room a big screen has. */
+function overview(s, groups) {
+  const due = [];
+  const recent = [];
+  for (const g of groups) {
+    const data = s.data.get(g.id);
+    const me = data?.members.find(m => m.userUid === s.uid);
+    if (!me) continue;
+    const { suggestions, invalidEntryIds } = groupExplanation(g.baseCurrency, data.members, data.expenses, data.transfers);
+    for (const p of suggestions) {
+      if (p.fromMemberId === me.id || p.toMemberId === me.id) due.push({ g, p, data, me });
+    }
+    for (const e of data.expenses) if (!invalidEntryIds.includes(e.id)) recent.push({ g, e });
+  }
+  recent.sort((a, b) => String(b.e.date).localeCompare(String(a.e.date)) || b.e.createdAt - a.e.createdAt);
+  // An entry the ledger accepts may still hold something that cannot be drawn (an unknown currency): it
+  // is left out here rather than taking the whole screen with it.
+  const latest = recent.map(({ g, e }) => {
+    try {
+      return listRow({ href: groupPath(g), leading: iconTile(categoryIcons[e.category] ?? 'dots'), main: e.title,
+        sub: g.name + ' · ' + dayLabel(e.date), end: amountNode(e.amountMinor, e.currency, { cls: 'flat' }) });
+    } catch { return null; }
+  }).filter(Boolean).slice(0, 10);
+  return [due.length > 0 && list(t('To settle up', 'Por saldar'), due.map(({ g, p, data, me }) => listRow({
+    href: groupPath(g) + '/settle', leading: iconTile('arrowsLeftRight', 'accented'), cls: 'wrap',
+    main: sentence({ group: g, members: data.members, me }, p), sub: g.name,
+  }))), latest.length > 0 && list(t('Latest expenses', 'Últimos gastos'), latest)];
+}
+
 export function home(s) {
   const archived = g => g.archivedBy.includes(s.uid);
   const current = s.groups.filter(g => !archived(g));
@@ -81,10 +122,11 @@ export function home(s) {
       link(t('Create group', 'Crear grupo'), '#/new', 'primary'),
       link(t('I have an invite code', 'Tengo un código de invitación'), '#/join', 'textbtn')), s.installCard, protect);
   }
-  const groups = current.length > 0 && list(t('Groups', 'Grupos'), current.map(g => groupRow(s, g)));
+  const groups = current.length > 0 && gridList(t('Groups', 'Grupos'), current.map(g => groupRow(s, g)));
   return h('div', { class: 'panes home' },
     stack(hero(s, current), quick, s.installCard, protect),
-    stack(groups, past.length > 0 && list(t('Archived', 'Archivados'), past.map(g => groupRow(s, g)))));
+    stack(groups, past.length > 0 && gridList(t('Archived', 'Archivados'), past.map(g => groupRow(s, g)))),
+    wide.matches && stack(overview(s, current)));
 }
 
 const actions = {
@@ -133,11 +175,11 @@ export function activity(s) {
     const day = new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     days.set(day, [...days.get(day) ?? [], event]);
   }
-  return stack([...days].map(([day, entries]) => [section(dayLabel(day)), list(null, entries.map(({ g, log }) => {
+  return h('div', { class: 'panes activity' }, [...days].map(([day, entries]) => stack(section(dayLabel(day)), gridList(null, entries.map(({ g, log }) => {
     const [picture, text] = describe(s, g, log);
     return listRow({ href: groupPath(g), cls: 'entry', leading: iconTile(picture, 'accented'), main: text,
       sub: g.name + ' · ' + new Date(log.createdAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) });
-  }))]));
+  })))));
 }
 
 // ---- Stats ----
@@ -222,17 +264,17 @@ function currencyStats(code, total) {
         + (total.count === 1 ? t(' expense', ' gasto') : t(' expenses', ' gastos'))),
       h('p', { class: 'caption' }, t('Your share of each expense: what you used, not what you paid for others. Archived groups count too.',
         'Tu parte de cada gasto: lo que consumiste, no lo que pagaste por otros. Los grupos archivados también cuentan.'))),
-    total.count > 0 && panes(
+    total.count > 0 && h('div', { class: 'panes stats' },
       list(t('By group', 'Por grupo'), h('div', { class: 'inset' }, stackedBar(groups.map(g => g[1]))),
         groups.map(([g, value]) => listRow({ href: groupPath(g), leading: groupTile(g), main: g.name, end: share(value, total.sum, code) }))),
       list(t('By category', 'Por categoría'), donut(byCategory.map(c => c[1]), total.sum, code),
         byCategory.map(([id, value], i) => listRow({ leading: iconTile(categoryIcons[id] ?? 'dots', 'accent-' + accents[i % accents.length]),
-          main: category(id), end: share(value, total.sum, code) })))),
-    total.count > 0 && list(t('By month', 'Por mes'), months.map(([month, value]) => h('div', { class: 'month' },
+          main: category(id), end: share(value, total.sum, code) }))),
+    list(t('By month', 'Por mes'), months.map(([month, value]) => h('div', { class: 'month' },
       h('span', {}, new Date(month + '-01T12:00:00').toLocaleDateString(lang, { year: 'numeric', month: 'long' })),
       amountNode(value, code, { cls: 'flat' }),
       svg('svg', { viewBox: '0 0 1000 8', preserveAspectRatio: 'none', class: 'bar thin', 'aria-hidden': 'true' },
-        svg('rect', { x: 0, y: 0, width: value / most * 1000, height: 8, class: fill(0) }))))));
+        svg('rect', { x: 0, y: 0, width: value / most * 1000, height: 8, class: fill(0) })))))));
 }
 
 export function stats(s) {

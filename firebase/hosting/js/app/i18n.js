@@ -51,3 +51,14 @@ export const settingsTitle = () => t('Group settings', 'Ajustes del grupo');
 export const joinTitle = () => t('Join a group', 'Unirme a un grupo');
 export const createTitle = () => t('New group', 'Nuevo grupo');
 export const goHome = () => t('Back to Home', 'Volver al inicio');
+
+/** A payment that would settle part of a group, as a sentence. */
+export function sentence(s, p) {
+  const name = id => s.members.find(m => m.id === id)?.name ?? '?';
+  const sum = money(p.amountMinor, p.currency ?? s.group.baseCurrency);
+  const to = name(p.toMemberId);
+  if (p.fromMemberId === s.me.id) return t(`You pay ${to} ${sum}`, `Pagas ${sum} a ${to}`);
+  const from = name(p.fromMemberId);
+  if (p.toMemberId === s.me.id) return t(`${from} pays you ${sum}`, `${from} te paga ${sum}`);
+  return t(`${from} pays ${to} ${sum}`, `${from} paga ${sum} a ${to}`);
+}

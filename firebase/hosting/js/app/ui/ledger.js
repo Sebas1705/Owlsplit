@@ -1,10 +1,10 @@
 import { groupExplanation, myShare, decimalsOf } from '../../money.js';
 import { convertMinor } from '../../payloads.js';
 import { can, canSettle } from '../model.js';
-import { t, money, category, categories, amount, today, date, note, membersTitle, settingsTitle, invalid } from '../i18n.js';
+import { t, money, category, categories, amount, today, date, note, membersTitle, settingsTitle, invalid, sentence } from '../i18n.js';
 import { h, svg, icon, logo, iconTile, groupTile, avatar, amountNode, card, list, stack, section, action, button, link, hint,
   input, select, dateInput, field, setting, dateSetting, form, sheet, listRow, appbar, iconLink, groupPath, minor, decimal,
-  amountInput, memberName, categoryIcons, dayLabel, InputError } from './common.js';
+  amountInput, memberName, categoryIcons, dayLabel, wide, InputError } from './common.js';
 import { stackedBar } from './home.js';
 
 /** What was typed and chosen above a group's expenses, kept while the screen is rebuilt. */
@@ -91,15 +91,6 @@ function explanation(s, result, label) {
       result.suggestions.map(p => h('p', { class: 'with-icon' }, icon('arrowsLeftRight'), sentence(s, p)))),
   ],
   result.usesConversion && hint(t('Foreign amounts use their saved exchange rate.', 'Los importes en otras divisas usan el cambio guardado.')));
-}
-
-function sentence(s, p) {
-  const sum = money(p.amountMinor, p.currency ?? s.group.baseCurrency);
-  const to = memberName(s.members, p.toMemberId);
-  if (p.fromMemberId === s.me.id) return t(`You pay ${to} ${sum}`, `Pagas ${sum} a ${to}`);
-  const from = memberName(s.members, p.fromMemberId);
-  if (p.toMemberId === s.me.id) return t(`${from} pays you ${sum}`, `${from} te paga ${sum}`);
-  return t(`${from} pays ${to} ${sum}`, `${from} paga ${sum} a ${to}`);
 }
 
 function methods(s, p) {
@@ -195,7 +186,7 @@ function balances(s, result) {
           svg('rect', { x: 0, y: 0, width: Math.abs(m.balanceMinor) / most * 1000, height: 8,
             class: m.balanceMinor >= 0 ? 'owed' : 'owes' }))),
       h('span', { class: 'end' }, amountNode(m.balanceMinor, s.group.baseCurrency, { plus: true, cls: 'flat' })));
-  })), h('div', { class: 'links' }, button(why(), () => explanation(s, result, why()), 'textbtn')));
+  })), !wide.matches && h('div', { class: 'links' }, button(why(), () => explanation(s, result, why()), 'textbtn')));
 }
 
 /** Total spent, as the group's summary card in the app: a view of the expenses already loaded. */
@@ -232,7 +223,7 @@ export function detail(s, tab) {
   const labels = [t('Expenses', 'Gastos'), t('Balances', 'Saldos'), t('Settle up', 'Saldar')];
   const current = Math.max(0, routes.indexOf(tab));
   const heading = h('h1', { tabindex: '-1' }, group.name);
-  const add = current === 0 && can('ADD_EXPENSES', group, members, uid)
+  const add = (current === 0 || wide.matches) && can('ADD_EXPENSES', group, members, uid)
     && h('div', { class: 'submit' }, link(t('Add expense', 'Añadir gasto'), path + '/expense/new', 'primary'));
   return {
     title: group.name,
@@ -243,8 +234,11 @@ export function detail(s, tab) {
         h('p', { class: 'balance' }, h('span', {}, t('Your balance', 'Tu saldo')), amountNode(balance, code, { plus: true, cls: 'hero' })))),
         result.invalidEntryIds.length > 0 && hint(t('Some invalid entries were excluded.', 'Se han excluido movimientos no válidos.')),
         summary(s, result)),
-      stack(h('nav', { class: 'segments', 'aria-label': group.name },
-        labels.map((label, i) => h('a', { href: i ? path + '/' + routes[i] : path, 'aria-current': i === current ? 'page' : null }, label))),
+      // Where there is room the three tabs are on screen at once, each under its name.
+      wide.matches ? [stack(h('h2', { class: 'column' }, labels[0]), expenses(s)),
+        stack(h('h2', { class: 'column' }, labels[1]), balances(s, result), h('h2', { class: 'column' }, labels[2]), payments(s, result))]
+        : stack(h('nav', { class: 'segments', 'aria-label': group.name },
+          labels.map((label, i) => h('a', { href: i ? path + '/' + routes[i] : path, 'aria-current': i === current ? 'page' : null }, label))),
         current === 0 ? expenses(s) : current === 1 ? balances(s, result) : payments(s, result))),
     footer: add,
   };

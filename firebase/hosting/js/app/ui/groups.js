@@ -1,6 +1,6 @@
 import { normalizeCode, validCode, displayCode, adminOf, successor } from '../model.js';
 import { t, nameLabel, save, membersTitle, settingsTitle, joinTitle } from '../i18n.js';
-import { h, icon, groupIcons, groupIcon, accents, avatar, groupTile, card, list, stack, title, section,
+import { h, icon, groupIcons, groupIcon, accents, avatar, groupTile, card, list, gridList, stack, title, section,
   action, field, required, currencies, form, button, hint, dateInput, weight, setting, dateSetting, radios, appbar,
   listRow, sheet, people, groupPath, toGroup, input, InputError } from './common.js';
 
@@ -45,12 +45,12 @@ function groupFields(s, old) {
     } else toGroup(await confirm(s.store.createGroup(data, me.value.trim())));
   }
   const label = text => h('p', { class: 'label' }, text);
-  return { submit, items: [preview, field(t('Group name', 'Nombre del grupo'), name), !old && field(nameLabel(), me),
-    h('div', {}, label(t('Icon', 'Icono')), picture.node), h('div', {}, label(t('Colour', 'Color')), accent.node),
-    card(setting(t('Group currency', 'Divisa del grupo'), money), h('p', { class: 'caption inset' },
+  return { submit, items: [h('div', { class: 'panes fields' }, h('div', { class: 'stack' }, preview, field(t('Group name', 'Nombre del grupo'), name), !old && field(nameLabel(), me),
+    h('div', {}, label(t('Icon', 'Icono')), picture.node), h('div', {}, label(t('Colour', 'Color')), accent.node)),
+    h('div', { class: 'stack' }, card(setting(t('Group currency', 'Divisa del grupo'), money), h('p', { class: 'caption inset' },
       t('Balances are worked out in this currency.', 'Los saldos se calculan en esta divisa.'))),
     list(t('Trip dates (optional)', 'Fechas del viaje (opcional)'),
-      dateSetting(t('Start date', 'Fecha de inicio'), start), dateSetting(t('End date', 'Fecha de fin'), end))] };
+      dateSetting(t('Start date', 'Fecha de inicio'), start), dateSetting(t('End date', 'Fecha de fin'), end))))] };
 }
 
 export function groupForm(s) {
@@ -126,7 +126,7 @@ export function members(s) {
     return listRow({ leading: avatar(m), main: m.name + (m.id === s.me.id ? t(' (you)', ' (tú)') : ''), sub: details(s, m),
       cls: m.active ? '' : 'inactive', onclick: editable ? () => memberSheet(s, m) : null });
   });
-  return screen(membersTitle(), groupPath(s.group), h('div', { class: 'narrow' }, h('section', { class: 'card list' }, rows)),
+  return screen(membersTitle(), groupPath(s.group), h('div', { class: 'narrow' }, gridList(null, rows)),
     { footer: s.admin && h('div', { class: 'submit' }, button(t('Add member', 'Añadir miembro'), () => memberSheet(s), 'primary')) });
 }
 

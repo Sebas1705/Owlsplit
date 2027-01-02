@@ -207,7 +207,7 @@ export function expense(s, id) {
     title: heading,
     bar: appbar({ close: path, heading: h('h1', { tabindex: '-1' }, heading), actions: remove ? [remove] : [] }),
     body: form(s, 'expense', save(), submit, h('div', { class: 'panes editor' }, chosen,
-      stack(split.view, card(dateSetting(date(), when)), field(note() + t(' (optional)', ' (opcional)'), description), feedback))),
+      stack(split.view), stack(card(dateSetting(date(), when)), field(note() + t(' (optional)', ' (opcional)'), description), feedback))),
     // The chip of the chosen category is brought into view once the row is on screen.
     shown: () => kind.node.querySelector(':checked')?.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }),
   };

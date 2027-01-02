@@ -60,6 +60,12 @@ async function addMember(page, name) {
 
 const splitBy = (page, mode) => page.getByRole('radiogroup', { name: 'Split' }).getByRole('radio', { name: mode }).check();
 
+/** A wide screen shows the three tabs of a group at once, so there is nothing to switch. */
+async function settleTab(page) {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  if (page.viewportSize().width < 1000) await page.getByRole('link', { name: 'Settle up', exact: true }).click();
+}
+
 async function accessible(page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
@@ -156,7 +162,7 @@ test('a group from creation to settled up, with an invited second person', async
   await guest.getByRole('button', { name: 'Join a group' }).click();
   await guest.getByRole('button', { name: 'Bea', exact: true }).click();
   await expect(guest.locator('.hero')).toHaveText('−€10.00');
-  await guest.getByRole('link', { name: 'Settle up' }).click();
+  await settleTab(guest);
   await guest.getByRole('button', { name: /^Settle up:/ }).first().click();
   await expect(guest.getByRole('button', { name: 'Undo payment' })).toBeVisible();
   await accessible(guest);
@@ -164,7 +170,7 @@ test('a group from creation to settled up, with an invited second person', async
 
   await page.getByRole('link', { name: /Back/ }).click();
   await expect(page.locator('.hero')).toHaveText('€0.00');
-  await page.getByRole('link', { name: 'Settle up', exact: true }).click();
+  await settleTab(page);
   await page.getByRole('button', { name: 'Where does this come from?' }).click();
   await expect(page.getByRole('dialog')).toContainText('All settled up');
   await page.keyboard.press('Escape');
