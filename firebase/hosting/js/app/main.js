@@ -1,8 +1,8 @@
 import { initFirebase } from './firebase.js';
 import { createStore } from './store.js';
 import { account, safari, standalone, mobileApple } from './auth.js';
-import { lang, language, t, tabs, installTitle, loading, warning, linkGoogle, goHome } from './i18n.js';
-import { h, link, action, piece, card, hint, button } from './ui/common.js';
+import { lang, language, t, tabs, installTitle, loading, goHome } from './i18n.js';
+import { h, link, button, icon, logo, pill, appbar } from './ui/common.js';
 import { install, welcome, profile, hintCard } from './ui/account.js';
 import { home, activity, stats } from './ui/home.js';
 import { groupForm, join, members, settings, identify } from './ui/groups.js';
@@ -15,9 +15,7 @@ const nav = document.querySelector('nav');
 const status = document.querySelector('#status');
 const error = document.querySelector('#error');
 const routes = ['#/', '#/activity', '#/stats', '#/account'];
-const paths = ['M3 10L12 3L21 10V21H15V14H9V21H3Z', 'M2 12H7L10 4L14 20L17 12H22',
-  'M4 20V12H7V20ZM11 20V4H14V20ZM18 20V8H21V20Z',
-  'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7 M4 21V19Q4 14 12 14T20 19V21'];
+const pictures = ['home', 'activity', 'chartBar', 'user'];
 const state = {
   groups: null, data: new Map(), logs: new Map(), profile: {}, run, refresh: redraw,
   toggleLanguage() { language(lang === 'es' ? 'en' : 'es'); render(true); },
@@ -57,13 +55,20 @@ const historyStops = new Map();
 const linking = new Set();
 const dismissed = () => localStorage.getItem('owlsplit.install.dismissed') === '1';
 
+let shownStatus;
 function indicators() {
   const pending = waiting || pendingGroups || [...state.data.values()].some(d => d.hasPendingWrites);
-  status.textContent = [
-    !navigator.onLine && t('Offline · Showing saved data', 'Sin conexión · Mostrando datos guardados'),
-    pending && t('Pending server confirmation', 'Pendiente de confirmación del servidor'),
-    busy && !waiting && t('Working…', 'Procesando…'),
-  ].filter(Boolean).join(' · ');
+  const pills = [
+    !navigator.onLine && ['cloudOff', t('Offline · Showing saved data', 'Sin conexión · Mostrando datos guardados')],
+    pending && ['cloudUpload', t('Changes pending', 'Cambios pendientes')],
+    busy && !waiting && ['refresh', t('Working…', 'Procesando…')],
+  ].filter(Boolean);
+  // A live region is only rewritten when what it says changes, so it is not announced twice.
+  const text = pills.map(p => p[1]).join(' · ');
+  if (text !== shownStatus) {
+    shownStatus = text;
+    status.replaceChildren(...pills.map(([name, label]) => pill(name, label)));
+  }
   for (const control of document.querySelectorAll('.write')) control.disabled = busy || !navigator.onLine;
 }
 
@@ -71,6 +76,9 @@ function report(errorValue) {
   error.textContent = errorValue?.userMessage || t('Couldn’t complete that action. Check your connection and permissions and try again.',
     'No se pudo completar la acción. Revisa tu conexión y tus permisos e inténtalo de nuevo.');
   if (errorValue?.name === 'InputError') error.textContent = errorValue.message;
+  // The page's error line is behind an open sheet, so the sheet says it too.
+  const inSheet = document.querySelector('dialog[open] .form-error');
+  if (inSheet) inSheet.textContent = error.textContent;
 }
 
 async function confirmed(promise) {
@@ -174,46 +182,45 @@ async function session() {
   }
 }
 
+const heading = name => h('h1', { tabindex: '-1' }, name);
+/** A screen with a title on top, and a way back when it is not one of the tabs. */
+const plain = (name, body, back) => ({ title: name, bar: appbar({ back, heading: heading(name) }), body });
+const spinner = () => h('p', { class: 'loading' }, loading());
+
 function screen() {
   const s = state;
   const hash = location.hash || '#/';
   const [, route, id, tab, item] = hash.split('/');
   if (!standalone() && (route === 'install' || (!s.user && !dismissed() && (safari || s.prompt)))) {
-    return [installTitle(), install(s)];
+    return { title: installTitle(), body: install(s), bare: true };
   }
-  if (!s.user) return ['Owlsplit', welcome(s)];
-  if (route === 'account' || !s.profile.displayName) return [tabs()[3], profile(s)];
-  if (route === 'new') return [t('New group', 'Nuevo grupo'), groupForm(s)];
+  if (!s.user) return { title: 'Owlsplit', body: welcome(s), bare: true };
+  if (route === 'account' || !s.profile.displayName) return plain(tabs()[3], profile(s));
+  if (route === 'new') return groupForm(s);
   if (route === 'join') return join(s, id);
-  if (!s.groups) return [loading()];
-  if (route === 'activity') return [tabs()[1], activity(s)];
-  if (route === 'stats') return [t('My spending', 'Mis gastos'), stats(s)];
-  if (route !== 'g') return [tabs()[0], home(s)];
+  if (!s.groups) return plain(loading(), spinner());
+  if (route === 'activity') return plain(tabs()[1], activity(s));
+  if (route === 'stats') return plain(t('My spending', 'Mis gastos'), stats(s));
+  if (route !== 'g') {
+    s.installCard = !standalone() && mobileApple && safari && !dismissed() && hintCard(s);
+    return { title: tabs()[0], bar: h('div', { class: 'appbar brand' }, logo(), heading('owlsplit')), body: home(s) };
+  }
   const group = s.groups.find(g => encodeURIComponent(g.id) === id);
-  if (!group) return [t('Group unavailable', 'Grupo no disponible'), link(goHome(), '#/')];
+  if (!group) return plain(t('Group unavailable', 'Grupo no disponible'), link(goHome(), '#/', 'textbtn'), '#/');
   const data = s.data.get(group.id);
-  if (!data?.group) return [group.name, loading()];
+  if (!data?.group) return plain(group.name, spinner(), '#/');
   const me = data.members.find(m => m.userUid === s.uid);
   const context = { ...s, ...data, me, admin: isAdmin(group, data.members, s.uid) };
-  if (!me) return [group.name, identify(context)];
+  if (!me) return identify(context);
   if (tab === 'members') return members(context);
   if (tab === 'settings') return settings(context);
   if (tab === 'expense') return expense(context, item);
-  return [group.name, detail(context, tab)];
+  return detail(context, tab);
 }
 
 function tabBar() {
-  return tabs().map((label, i) => {
-    const a = piece((location.hash || '#/') === routes[i], label, routes[i]);
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(svg.namespaceURI, 'path');
-    path.setAttribute('d', paths[i]);
-    svg.append(path);
-    a.prepend(svg);
-    return a;
-  });
+  return tabs().map((label, i) => h('a', { href: routes[i], 'aria-current': (location.hash || '#/') === routes[i] ? 'page' : null },
+    icon(pictures[i]), h('span', {}, label)));
 }
 
 // Rebuilding the screen between the press and the release of a tap would swallow the tap, so new data
@@ -247,23 +254,20 @@ window.addEventListener('blur', release);
 
 let previous;
 function render(force = false) {
-  const [name, content] = screen();
+  const { title: name, bar, body, footer, bare, shown } = screen();
   const key = [location.hash, state.uid, name, lang].join('|');
   const moved = force || key !== previous;
   previous = key;
   const focus = document.activeElement;
   // Leave native pickers, text selection and the software keyboard attached during input.
-  if (!moved && focus?.matches('input, textarea, select') && main.contains(focus)) {
+  if (!moved && focus?.matches('input, textarea, select') && main.contains(focus) && !focus.closest('[data-live]')) {
     indicators();
     return;
   }
   const controls = 'a, button, input, select, textarea, summary, [tabindex]';
   const position = [...main.querySelectorAll(controls)].indexOf(focus);
-  const heading = h('h1', { tabindex: '-1' }, name);
-  const homePage = (location.hash || '#/') === '#/' && state.user && name === tabs()[0];
-  const view = h('div', { class: 'stack' }, heading,
-    homePage && state.user.isAnonymous && card(hint(warning()), action(state, linkGoogle(), state.google)),
-    homePage && !standalone() && mobileApple && safari && !dismissed() && hintCard(state), content);
+  const view = h('div', { class: 'view' + (moved ? ' enter' : '') + (bare ? ' bare' : '') }, bar,
+    h('div', { class: 'body' }, body), footer);
   if (!moved) {
     // Keep live controls and their original document versions during a concurrent edit.
     for (const old of main.querySelectorAll('form[data-dirty], form:focus-within')) {
@@ -277,13 +281,16 @@ function render(force = false) {
   main.replaceChildren(view);
   document.title = name === 'Owlsplit' ? name : name + ' · Owlsplit';
   document.querySelector('#skip').textContent = t('Skip to content', 'Saltar al contenido');
-  nav.hidden = !state.user || !state.profile.displayName || name === installTitle();
+  // As in the app, the tabs are only under the four screens they lead to.
+  nav.hidden = !state.user || !state.profile.displayName || bare || !routes.includes(location.hash || '#/');
   if (!nav.hidden && (moved || !nav.childElementCount)) nav.replaceChildren(...tabBar());
+  document.body.classList.toggle('tabbed', !nav.hidden);
   indicators();
   if (moved) {
     document.querySelector('dialog')?.close();
     window.scrollTo(0, 0);
-    heading.focus({ preventScroll: true });
+    main.querySelector('h1')?.focus({ preventScroll: true });
+    shown?.();
   } else if (position >= 0) {
     (focus.isConnected ? focus : main.querySelectorAll(controls)[position])?.focus({ preventScroll: true });
   }
@@ -331,5 +338,5 @@ async function start() {
 
 start().catch(e => {
   report(e);
-  main.replaceChildren(button(t('Try again', 'Reintentar'), () => location.reload()));
+  main.replaceChildren(h('div', { class: 'empty' }, logo(), button(t('Try again', 'Reintentar'), () => location.reload(), 'primary')));
 });
