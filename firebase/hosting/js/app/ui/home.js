@@ -77,19 +77,25 @@ function overview(s, groups) {
     const data = s.data.get(g.id);
     const me = data?.members.find(m => m.userUid === s.uid);
     if (!me) continue;
-    for (const p of groupExplanation(g.baseCurrency, data.members, data.expenses, data.transfers).suggestions) {
+    const { suggestions, invalidEntryIds } = groupExplanation(g.baseCurrency, data.members, data.expenses, data.transfers);
+    for (const p of suggestions) {
       if (p.fromMemberId === me.id || p.toMemberId === me.id) due.push({ g, p, data, me });
     }
-    for (const e of data.expenses) recent.push({ g, e, data });
+    for (const e of data.expenses) if (!invalidEntryIds.includes(e.id)) recent.push({ g, e });
   }
-  recent.sort((a, b) => b.e.date.localeCompare(a.e.date) || b.e.createdAt - a.e.createdAt);
+  recent.sort((a, b) => String(b.e.date).localeCompare(String(a.e.date)) || b.e.createdAt - a.e.createdAt);
+  // An entry the ledger accepts may still hold something that cannot be drawn (an unknown currency): it
+  // is left out here rather than taking the whole screen with it.
+  const latest = recent.map(({ g, e }) => {
+    try {
+      return listRow({ href: groupPath(g), leading: iconTile(categoryIcons[e.category] ?? 'dots'), main: e.title,
+        sub: g.name + ' · ' + dayLabel(e.date), end: amountNode(e.amountMinor, e.currency, { cls: 'flat' }) });
+    } catch { return null; }
+  }).filter(Boolean).slice(0, 10);
   return [due.length > 0 && list(t('To settle up', 'Por saldar'), due.map(({ g, p, data, me }) => listRow({
     href: groupPath(g) + '/settle', leading: iconTile('arrowsLeftRight', 'accented'), cls: 'wrap',
     main: sentence({ group: g, members: data.members, me }, p), sub: g.name,
-  }))), recent.length > 0 && list(t('Latest expenses', 'Últimos gastos'), recent.slice(0, 10).map(({ g, e }) => listRow({
-    href: groupPath(g), leading: iconTile(categoryIcons[e.category] ?? 'dots'), main: e.title,
-    sub: g.name + ' · ' + dayLabel(e.date), end: amountNode(e.amountMinor, e.currency, { cls: 'flat' }),
-  })))];
+  }))), latest.length > 0 && list(t('Latest expenses', 'Últimos gastos'), latest)];
 }
 
 export function home(s) {

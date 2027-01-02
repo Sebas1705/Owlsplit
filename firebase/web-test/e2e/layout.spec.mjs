@@ -26,7 +26,11 @@ const problems = () => {
   const name = el => el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '')
     + ' "' + (el.getAttribute('aria-label') || el.textContent || el.value || '').trim().slice(0, 30) + '"';
   const sideways = document.documentElement.scrollWidth - width;
-  if (sideways > 0) found.push('scrolls sideways by ' + sideways);
+  if (sideways > 0) {
+    const widest = [...document.body.querySelectorAll('*')]
+      .map(el => [el.getBoundingClientRect().right, el]).sort((a, b) => b[0] - a[0])[0];
+    found.push(`scrolls sideways by ${sideways}, up to ${Math.round(widest[0] * 10) / 10}: ${name(widest[1])}`);
+  }
   /** Inside a strip that scrolls by itself, being off screen is expected. */
   const strip = el => {
     for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
@@ -62,6 +66,16 @@ const problems = () => {
     }
     if (el.matches('input, textarea, select') && !el.matches('[type=radio], [type=checkbox]')
       && parseFloat(getComputedStyle(el).fontSize) < 16) found.push('would zoom on focus: ' + name(el));
+  }
+  // At the normal text size a label and its value share a line, however long the chosen name is.
+  if (parseFloat(getComputedStyle(document.documentElement).fontSize) < 24) {
+    for (const row of root.querySelectorAll('.setting')) {
+      const label = row.querySelector(':scope > .name');
+      const value = row.querySelector(':scope > .value');
+      if (label && value && shown(row) && value.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1) {
+        found.push('value under its label: ' + name(row));
+      }
+    }
   }
   // Covered: brought to the middle of the screen, something else is still on top of it.
   const top = window.scrollY;
@@ -108,7 +122,11 @@ const problems = () => {
 
 async function check(page, info, screen, [width, height], report, extra = '') {
   await page.setViewportSize({ width, height });
+  await page.waitForFunction(expected => window.innerWidth === expected, width);
+  await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(150);
+  // A screen is measured where it comes to rest; the slide itself has its own test.
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${info.project.name}-${width}x${height}-${screen}${extra}.png` });
   for (const problem of await page.evaluate(problems)) report.push(`${width}x${height}${extra} ${screen}: ${problem}`);
 }
@@ -241,6 +259,64 @@ test('every screen fits every size', async ({ page }, info) => {
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   }
   expect(report).toEqual([]);
+});
+
+test('an entry that cannot be drawn does not blank the home screen', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  await page.getByRole('link', { name: 'Create group' }).click();
+  await page.getByLabel('Group name').fill('Porto');
+  await page.getByRole('button', { name: 'Create group' }).click();
+  await page.getByRole('link', { name: 'Add expense' }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('10');
+  await page.getByLabel('Description').fill('Tram');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Tram').first()).toBeVisible();
+  // Written past the rules, as data from an older or a hostile client would be.
+  const gid = decodeURIComponent(await page.evaluate(() => location.hash.split('/')[2]));
+  const base = `http://127.0.0.1:8080/v1/projects/demo-owlsplit/databases/(default)/documents/groups/${gid}/expenses`;
+  const headers = { Authorization: 'Bearer owner' };
+  // From the home screen, which is what is under test: the group's own screen is not.
+  await go(page, '#/');
+  const [good] = (await (await request.get(base, { headers })).json()).documents;
+  const bad = {
+    currency: { currency: { stringValue: '?' }, fxRateScaled: { integerValue: '1000000' } },
+    date: { date: { integerValue: '5' } },
+    amount: { amountMinor: { stringValue: 'ten' } },
+  };
+  for (const [id, fields] of Object.entries(bad)) {
+    const written = await request.post(`${base}?documentId=bad-${id}`,
+      { headers, data: { fields: { ...good.fields, title: { stringValue: 'Bad ' + id }, ...fields } } });
+    expect(written.ok()).toBe(true);
+  }
+  // A good one written last: once it is on screen, the bad ones before it have arrived too.
+  const marker = await request.post(`${base}?documentId=marker`,
+    { headers, data: { fields: { ...good.fields, title: { stringValue: 'Marker' } } } });
+  expect(marker.ok()).toBe(true);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Latest expenses' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Marker/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Tram/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a screen sliding in never widens the page', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await signIn(page);
+  await page.getByRole('link', { name: 'Create group' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'New group' })).toBeVisible();
+  expect(await page.evaluate(() => {
+    // Held at its start, furthest from where it ends.
+    const view = document.querySelector('.view');
+    view.classList.remove('enter');
+    void view.offsetWidth;
+    view.classList.add('enter');
+    const slides = view.getAnimations();
+    slides.forEach(a => { a.pause(); a.currentTime = 0; });
+    return [slides.length, document.documentElement.scrollWidth - window.innerWidth];
+  })).toEqual([1, 0]);
 });
 
 test('turning the device keeps what was typed and the focus', async ({ page }) => {

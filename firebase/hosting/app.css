@@ -15,7 +15,7 @@
   font-family: Inter, system-ui, sans-serif;
   /* The app's size on a phone, growing up to a fifth on big screens. The smaller side decides, so a
      phone on its side does not grow. */
-  font-size: clamp(100%, 87.5% + .5vmin, 120%);
+  font-size: clamp(100%, 85% + .55vmin, 120%);
   line-height: 1.4;
   color: var(--os-text-primary);
   background: var(--os-background);
@@ -40,7 +40,9 @@ h1 { font-size: 1.125rem; font-weight: 600; line-height: 1.3; letter-spacing: -.
 h2, h3 { font-size: var(--body); font-weight: 600; line-height: 1.35; }
 h1:focus, .sheet-head h2:focus, main:focus { outline: none; }
 main, header { margin-left: var(--rail); }
-main { padding: 0 env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left); }
+/* A screen slides in from the side. Clipped, so the page never gets wider than the window meanwhile (it
+   would scroll sideways, and bringing something into view then would leave it scrolled). */
+main { overflow-x: clip; padding: 0 env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left); }
 body.tabbed main { padding-bottom: calc(var(--tabs) + var(--bottom) + 16px); }
 /* So that a short screen does not scroll: the room under it is already taken. */
 body.tabbed .view { min-height: calc(100dvh - var(--top) - var(--tabs) - var(--bottom) - 16px); }
@@ -80,9 +82,9 @@ button:disabled { cursor: default; }
 body.tabbed .view { min-height: 0; }
 .body { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0 var(--gutter) 16px; container-type: inline-size; }
 .appbar { position: sticky; top: var(--top); z-index: 2; display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px calc(var(--gutter) - 10px); background: var(--os-background); }
-.appbar h1 { flex: 1 1 auto; min-width: 0; padding-inline: 10px; font-size: min(1.1875rem, 7vw); overflow-wrap: anywhere; }
+.appbar h1 { flex: 1 1 auto; min-width: 0; padding-inline: 10px; font-size: min(1.125rem, 7vw); overflow-wrap: anywhere; }
 /* The bars never move, so large text must not turn them into most of the screen. */
-.appbar .iconbtn { width: 48px; height: 48px; min-width: 48px; min-height: 48px; }
+.appbar .iconbtn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 .view > .submit > * { min-height: 52px; padding-block: 8px; font-size: min(1em, 5.5vw); }
 .appbar.brand { gap: 10px; padding-inline: var(--gutter); }
 .appbar.brand h1 { padding: 0; font-weight: 700; }
@@ -150,7 +152,7 @@ body.tabbed .view { min-height: 0; }
 .amount.positive { color: var(--os-positive); }
 .amount.plain { font-weight: 400; }
 .amount.display, .amount.hero { font-weight: 700; letter-spacing: -.03em; }
-.amount.display { display: block; font-size: min(2.75rem, 13cqi); line-height: 1.2; }
+.amount.display { display: block; font-size: min(2.75rem, 15.3cqi); line-height: 1.2; }
 .amount.hero { font-size: 1.0625rem; }
 .amount.display .frac, .amount.hero .frac { font-size: .6em; }
 
@@ -215,6 +217,11 @@ dialog .field input, dialog .field textarea, .card .field input { border-color: 
 .card:not(.list) > .setting, .card:not(.list) form > .setting { padding-inline: 0; }
 .setting .name { flex: 1 1 auto; }
 .setting .value { display: flex; align-items: center; gap: 2px; margin-left: auto; font-weight: 600; }
+/* A label and its value stay on one line: the value takes what is left and a long choice is cut. */
+.setting:has(> .value) { flex-wrap: nowrap; }
+.setting:has(> .value) > .name { flex: 0 1 auto; max-width: 70%; min-width: 0; overflow-wrap: anywhere; }
+.setting > .value { flex: 1 1 0; justify-content: flex-end; min-width: 4.5rem; }
+.setting .value select { flex: 0 1 auto; min-width: 2.75rem; text-overflow: ellipsis; }
 .setting .value .icon { width: 18px; height: 18px; color: var(--os-text-muted); pointer-events: none; }
 .setting select { appearance: none; min-height: 2.75rem; min-width: 3.5rem; max-width: 100%; border: none; background: transparent; color: var(--os-text-primary); font-size: 1rem; font-weight: 600; text-align: right; text-align-last: right; }
 .setting.date { position: relative; }
@@ -267,7 +274,7 @@ form { display: flex; flex-direction: column; gap: 16px; }
 /* ---- New expense, group editor, invite ---- */
 .amount-entry { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; container-type: inline-size; }
 .amount-entry > .chip-select { margin-top: 20px; }
-.big { display: flex; align-items: center; justify-content: center; gap: .06em; max-width: 100%; font-size: min(2.75rem, 13cqi); font-weight: 700; letter-spacing: -.03em; line-height: 1.2; cursor: text; }
+.big { display: flex; align-items: center; justify-content: center; gap: .06em; max-width: 100%; font-size: min(2.75rem, 15.3cqi); font-weight: 700; letter-spacing: -.03em; line-height: 1.2; cursor: text; }
 .big .symbol { order: 2; }
 .big.before .symbol { order: 0; }
 .big input:not([type=checkbox], [type=radio]) { width: auto; min-height: 60px; max-width: 100%; padding: 0; border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; font: inherit; letter-spacing: inherit; text-align: center; }
@@ -298,7 +305,7 @@ dialog { width: min(100%, 32rem); max-width: 100%; max-height: min(92dvh, 100dvh
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog > * + * { margin-top: 16px; }
 dialog[open] { animation: rise .22s ease-out; }
-.sheet-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; background: var(--os-background); }
+.sheet-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: -8px; padding-block: 8px; background: var(--os-background); }
 .sheet-head > button { flex: none; }
 .sheet-head h2 { font-size: 1.125rem; }
 .line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
@@ -327,6 +334,15 @@ a.primary:active { opacity: .9; }
 @container (max-width: 15em) {
   .segments { grid-auto-flow: row; }
   .two, .end { align-items: flex-start; text-align: start; }
+  /* With large text the value goes under its label. */
+  .setting:has(> .value) { flex-wrap: wrap; }
+  .setting:has(> .value) > .name { max-width: 100%; }
+  .setting > .value { flex: 1 1 auto; }
+}
+
+@media (max-width: 22rem) {
+  .two, .end { align-items: flex-start; text-align: start; }
+  .segments { grid-auto-flow: row; }
 }
 
 /* ---- Columns, where the content fits them ---- */
