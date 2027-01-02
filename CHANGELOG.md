@@ -8,6 +8,10 @@ What changes for Owlsplit users in each version. The format follows [Keep a Chan
 
 - A web app at `owlsplit.web.app/app` for iPhone, iPad and Mac: sign in with Google and see the same groups as on Android, create and join groups, members, expenses with every split type, balances, payments, activity and your own spending, in Spanish and English, light and dark. It can be added to the Home Screen and opens without network with the last data seen. The download page offers it on Apple devices (#127).
 
+### Changed
+
+- The web app now looks like the Android one: the same font, icons, colours and screens (home with your total balance and quick actions, group header and tabs, the expense editor), plus search and filters in a group's expenses and a two-column layout on iPad and Mac.
+
 ### Fixed
 
 - A group member could no longer break the balances of the group web page and the apps by saving an expense whose payers or shares were not whole numbers (a fraction, a negative, a text). The server now refuses them, and the guest page leaves such an entry out instead of failing.
